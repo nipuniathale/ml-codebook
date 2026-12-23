@@ -2,7 +2,7 @@
 
 A colourful, searchable library of Python snippets for building AI tools from datasets.
 
-**▶️ [Open the codebook](https://nipuni-2002.github.io/ml-codebook/)**
+**▶️ [Open the codebook](https://nipuniathale.github.io/ml-codebook/)**
 
 ## ✨ Features
 
@@ -51,4 +51,4 @@ The snippets are learning templates. They have not been tested on real data. Cha
 
 ## 👩‍💻 Author
 
-**Nipuni Athale**, [github.com/nipuni-2002](https://github.com/nipuni-2002)
+**Nipuni Athale**, [github.com/nipuniathale](https://github.com/nipuniathale)
