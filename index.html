@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My ML Codebook</title>
+<meta name="claude:search" content="A colourful machine learning snippet library. Browse folders or search, then copy Python code for data preparation, training, evaluation and Streamlit apps, with explanations and alternatives.">
+<style>
+:root{color-scheme:light;--bg:#f3f1ff;--card:#fff;--ink:#231b4d;--soft:#5d5684;--c:#6d4aff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#151129;--card:#211b3d;--ink:#f1eeff;--soft:#bbb4e0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151129;--card:#211b3d;--ink:#f1eeff;--soft:#bbb4e0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main,nav{max-width:860px;margin:auto;padding:14px}
+h1{font-size:2.2rem;margin:8px 0}input{width:100%;padding:13px 18px;border:3px solid var(--c);border-radius:30px;background:var(--card);color:var(--ink);font-size:1rem}
+nav{display:flex;flex-wrap:wrap;gap:8px}button{border:0;border-radius:20px;padding:8px 14px;background:var(--k,#6d4aff);color:#fff;font-weight:700;cursor:pointer}
+nav button{opacity:.6}nav button.on{opacity:1;outline:3px solid var(--ink)}
+details.s{background:var(--card);border-left:10px solid var(--k);border-radius:14px;margin:12px 0;padding:12px 16px}
+summary{cursor:pointer;font-weight:700}small{color:var(--k);font-weight:700}
+pre{background:#1b1535;color:#f4f1ff;padding:12px 0;border-radius:12px;overflow-x:auto;font:13.5px/1.7 ui-monospace,monospace}
+pre div{padding:0 14px;min-height:1.7em;width:max-content;min-width:100%}pre .hot{background:#5a4610;box-shadow:inset 5px 0 #ffd43b}
+.k{color:#ff7ac6}.t{color:#8ef0a0}.m{color:#a9a1d6}.n{color:#ffb86b}.f{color:#6fd6ff}
+.b{position:relative;border-radius:18px;padding:10px 16px;margin:14px 0;border:2px solid var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
+.b:before{content:"";position:absolute;top:-9px;left:24px;width:14px;height:14px;border-radius:50%;background:var(--k)}
+</style></head><body>
+<header><h1>📚 My ML Codebook</h1><p>Lines with a <b style="background:#ffd43b;color:#231b4d;padding:0 6px">yellow glow</b> are the ones to remember.</p>
+<input id="q" placeholder="Search: missing, forest, button…" aria-label="Search snippets"></header>
+<nav id="nav"></nav><main id="main"></main>
+<script>
+const F=[["📌 All","#6d4aff"],["🧹 Data preparation","#0b84c6"],["🏋️ Model training","#d6336c"],["📏 Model evaluation","#d9730d"],["🚀 App development","#12865a"],["🔭 More tools","#8b3fd1"],["📥 Data collection","#0f766e"],["📊 EDA and charts","#c2255c"],["🧪 Feature engineering","#9a6700"],["🧠 Deep learning","#4c51bf"],["👁️ Computer vision","#1971c2"],["💬 Language (NLP)","#2b8a3e"],["✨ LLM apps","#ae3ec9"],["🛠️ Project and deploy","#c92a2a"],["🗺️ Which library when","#5f3dc4"]];
+/* Entry: @@folder|title, code, ~why, ~alternative, ~remember. "#!" marks a key line */
+const D=String.raw`
+@@1|Import libraries
+import pandas as pd  #!
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+~Your toolbox: tables, maths and charts.
+~import polars as pl   # faster for very big files
+~Import scikit-learn tools one by one, as you need them.
+@@1|Load CSV files
+df = pd.read_csv("data.csv")  #!
+print(df.shape)
+print(df.head())
+df.info()
+~Turns the file into a table and lets you look before touching it.
+~df = pd.read_csv("data.csv", sep=";", encoding="latin-1", na_values=["?"])
+df = pd.read_excel("data.xlsx")
+~FileNotFoundError usually means the file is not in your notebook's folder.
+@@1|Check missing values
+print(df.isnull().sum())  #!
+num = df.select_dtypes("number").columns
+df[num] = df[num].fillna(df[num].median())  #!
+~Many models crash on empty cells.
+~df = df.dropna()
+df["City"] = df["City"].fillna(df["City"].mode()[0])
+~Lab 02 trap: df.fillna(df["Age"].mean()) fills EVERY column with the age mean. Fill column by column. For honest scores, use the Pipeline card.
+@@1|Remove duplicates
+print(df.duplicated().sum())
+df = df.drop_duplicates().reset_index(drop=True)  #!
+~Repeated rows can sit in both train and test and inflate scores.
+~df = df.drop_duplicates(subset=["StudentID"], keep="last")
+~Check that the repeats really are mistakes.
+@@1|Encode categorical variables
+df = pd.get_dummies(df, columns=["Country"], drop_first=True, dtype=int)  #!
+df["Result"] = df["Result"].map({"Fail": 0, "Pass": 1})  #!
+~Models need numbers. One-hot for names with no order, mapping for yes/no or ordered values.
+~from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
+enc = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+~OneHotEncoder remembers the categories, so it is safer inside an app.
+@@1|Feature scaling
+from sklearn.preprocessing import StandardScaler
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)  #!
+X_test = scaler.transform(X_test)        #!
+~Puts features on a similar ruler. Matters for KNN, SVM, logistic regression and neural networks.
+~from sklearn.preprocessing import MinMaxScaler, RobustScaler
+~Split FIRST. Fit on train only, or test information leaks in.
+@@1|Remove outliers (IQR)
+q1, q3 = df["Price"].quantile([0.25, 0.75])
+iqr = q3 - q1
+df = df[df["Price"].between(q1 - 1.5*iqr, q3 + 1.5*iqr)]  #!
+~Drops extreme values that can drag a model around.
+~df["Price"] = df["Price"].clip(upper=df["Price"].quantile(0.99))
+~An unusual value is not always a wrong one.
+@@2|Train-test split
+from sklearn.model_selection import train_test_split
+X = df.drop(columns=["Result"])  #!
+y = df["Result"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)  #!
+~Hide some exam questions from the student, then test on them.
+~# For time-ordered data
+train_test_split(X, y, test_size=0.2, shuffle=False)
+~stratify=y is for classification only.
+@@2|Logistic regression
+from sklearn.linear_model import LogisticRegression
+model = LogisticRegression(max_iter=1000)  #!
+model.fit(X_train, y_train)                #!
+y_pred = model.predict(X_test)             #!
+~A simple, explainable first classifier. These three lines are the pattern for most models.
+~LogisticRegression(class_weight="balanced", C=0.5, max_iter=1000)
+~Despite its name, it classifies.
+@@2|Random forest
+from sklearn.ensemble import RandomForestClassifier
+model = RandomForestClassifier(n_estimators=200, random_state=42)  #!
+model.fit(X_train, y_train)
+~Many trees vote. Strong default for table data, no scaling needed.
+~from sklearn.ensemble import RandomForestRegressor  # predicts numbers
+~model.feature_importances_ shows what it relied on.
+@@2|K-nearest neighbours
+from sklearn.neighbors import KNeighborsClassifier
+model = KNeighborsClassifier(n_neighbors=5)  #!
+model.fit(X_train, y_train)
+~Asks the closest examples what they are.
+~KNeighborsClassifier(n_neighbors=7, weights="distance")
+~Scale first. Try several values of k.
+@@2|Support vector machine
+from sklearn.svm import SVC
+model = SVC(kernel="rbf", C=1.0, probability=True)  #!
+model.fit(X_train, y_train)
+~Finds the widest gap between classes.
+~SVC(kernel="linear")
+~Scale first. Slow on very large data.
+@@2|Decision tree
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+model = DecisionTreeClassifier(max_depth=4, random_state=42)  #!
+model.fit(X_train, y_train)
+plot_tree(model, filled=True)
+~A flowchart of yes/no questions.
+~from sklearn.tree import DecisionTreeRegressor
+~Without max_depth it can memorise the data.
+@@3|Accuracy
+from sklearn.metrics import accuracy_score
+print(accuracy_score(y_test, y_pred))  #!
+~Share of correct answers.
+~from sklearn.metrics import balanced_accuracy_score
+~Misleading when one class is rare.
+@@3|Precision and recall
+from sklearn.metrics import precision_score, recall_score
+print(precision_score(y_test, y_pred, average="weighted"))  #!
+print(recall_score(y_test, y_pred, average="weighted"))     #!
+~Precision: were the alarms real? Recall: did we catch them all?
+~precision_score(y_test, y_pred)  # binary: class 1 only
+~Missing a disease is costly, so watch recall.
+@@3|F1 score
+from sklearn.metrics import f1_score
+print(f1_score(y_test, y_pred, average="weighted"))  #!
+~One number balancing precision and recall.
+~f1_score(y_test, y_pred, average="macro")  # every class counts equally
+~Useful for imbalanced classes.
+@@3|Confusion matrix
+from sklearn.metrics import ConfusionMatrixDisplay
+ConfusionMatrixDisplay.from_predictions(y_test, y_pred)  #!
+plt.show()
+~Shows which classes get mixed up.
+~sns.heatmap(confusion_matrix(y_test, y_pred), annot=True, fmt="d")
+~Rows are actual, columns are predicted.
+@@3|Classification report
+from sklearn.metrics import classification_report
+print(classification_report(y_test, y_pred))  #!
+~Precision, recall and F1 for every class at once.
+~classification_report(y_test, y_pred, output_dict=True)
+~Read each class, not just the average.
+@@3|Cross-validation
+from sklearn.model_selection import cross_val_score
+scores = cross_val_score(model, X_train, y_train, cv=5, scoring="f1_weighted")  #!
+print(scores.mean(), scores.std())
+~Five mini exams instead of one lucky one.
+~from sklearn.model_selection import StratifiedKFold, KFold
+~If you scale, pass a Pipeline as the model.
+@@3|Regression metrics and ROC AUC
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score
+print(mean_absolute_error(y_test, y_pred))
+print(root_mean_squared_error(y_test, y_pred))  #!
+print(r2_score(y_test, y_pred))
+~For predicting numbers, use these instead of accuracy.
+~# Binary classification
+roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])
+~root_mean_squared_error needs scikit-learn 1.4 or newer.
+@@4|Streamlit inputs
+import streamlit as st
+st.title("Pass predictor")
+age = st.number_input("Age", 15, 60, 20)       #!
+hours = st.slider("Study hours", 0, 60, 10)    #!
+gender = st.selectbox("Gender", ["Female", "Male"])
+~Lets people enter values. Run with: streamlit run app.py
+~file = st.file_uploader("CSV", type="csv")
+st.text_input("Name")
+~Use the same columns, order and encoding as in training.
+@@4|Buttons
+if st.button("Predict"):  #!
+    st.write("Working...")
+~Code inside runs when clicked.
+~with st.form("f"):
+    age = st.number_input("Age")
+    sent = st.form_submit_button("Predict")
+~The whole script reruns on each interaction. Keep values in st.session_state.
+@@4|Loading saved models
+import joblib
+joblib.dump(model, "model.joblib")   # in the notebook  #!
+@st.cache_resource                   # in app.py
+def load():
+    return joblib.load("model.joblib")  #!
+model = load()
+~Train once, reuse many times.
+~import pickle
+~Only load model files you trust: loading one can run code.
+@@4|Displaying predictions
+row = pd.DataFrame([{"Age": age, "Hours": hours}])  #!
+pred = model.predict(row)[0]                        #!
+st.success(f"Prediction: {pred}")
+~The model expects a table, even for one person.
+~st.metric("Chance", f"{model.predict_proba(row)[0, 1]:.0%}")
+~Save the whole Pipeline so the app preprocesses the same way.
+@@4|Error handling
+try:  #!
+    model = load()
+except FileNotFoundError:  #!
+    st.error("model.joblib not found. Put it beside app.py.")
+    st.stop()
+~Shows a helpful message instead of a crash.
+~except Exception as e:
+    st.exception(e)
+~Catch specific errors first.
+@@5|Pipeline: the safe all-in-one
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.linear_model import LogisticRegression
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+prep = make_column_transformer(
+    (make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), ["Age"]),
+    (OneHotEncoder(handle_unknown="ignore"), ["Gender"]))  #!
+pipe = make_pipeline(prep, LogisticRegression())  #!
+pipe.fit(X_train, y_train)
+~Preprocessing and model travel together. Use it on raw, unscaled data.
+~from sklearn.pipeline import Pipeline  # to name each step
+~Best habit for real tools: no leakage.
+@@5|Hyperparameter tuning
+from sklearn.model_selection import GridSearchCV
+from sklearn.ensemble import RandomForestClassifier
+grid = GridSearchCV(RandomForestClassifier(),
+    {"max_depth": [3, 6, None]}, cv=5)  #!
+grid.fit(X_train, y_train)
+print(grid.best_params_)
+~Tries settings and keeps the best.
+~from sklearn.model_selection import RandomizedSearchCV
+~Keep the test set for the very end.
+@@5|Gradient boosting
+from sklearn.ensemble import HistGradientBoostingClassifier
+model = HistGradientBoostingClassifier().fit(X_train, y_train)  #!
+~Trees that fix each other's mistakes. Often excellent on tables.
+~from xgboost import XGBClassifier  # pip install xgboost
+~Compare it with a random forest.
+@@5|Clustering (K-Means)
+from sklearn.cluster import KMeans
+km = KMeans(n_clusters=3, n_init=10, random_state=42)  #!
+labels = km.fit_predict(X)
+~Groups data that has no answers column.
+~from sklearn.cluster import AgglomerativeClustering, DBSCAN
+~Scale first. Use the elbow plot to pick k.
+@@5|Neural network (Keras)
+from tensorflow import keras
+from tensorflow.keras import layers
+model = keras.Sequential([
+    layers.Input(shape=(X_train.shape[1],)),
+    layers.Dense(16, activation="relu"),
+    layers.Dense(1, activation="sigmoid")])  #!
+model.compile(optimizer="adam", loss="binary_crossentropy", metrics=["accuracy"])  #!
+stop = keras.callbacks.EarlyStopping(patience=5, restore_best_weights=True)
+model.fit(X_train, y_train, validation_split=0.2, epochs=50, callbacks=[stop])
+~Layers of tiny decision makers, for binary answers.
+~# 3+ classes (integer labels)
+layers.Dense(3, activation="softmax")
+loss="sparse_categorical_crossentropy"
+~Predictions are probabilities: use > 0.5 to get classes.
+@@5|Text classification
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+clf = make_pipeline(TfidfVectorizer(), LogisticRegression())  #!
+clf.fit(train_texts, train_labels)
+~Turns words into weighted numbers.
+~from transformers import pipeline
+pipeline("sentiment-analysis")
+~A great baseline before large language models.
+@@6|SQL database
+import sqlite3
+con = sqlite3.connect("app.db")
+df = pd.read_sql("SELECT * FROM students", con)  #!
+~Read data straight from a database.
+~from sqlalchemy import create_engine  # MySQL, PostgreSQL
+~Never build SQL by gluing user text into it.
+@@6|Web API data
+import requests
+r = requests.get("https://api.github.com/repos/pandas-dev/pandas", timeout=10)  #!
+r.raise_for_status()
+data = r.json()
+~Collect live data from another service.
+~pd.json_normalize(data)  # JSON to table
+~Always set a timeout.
+@@7|Charts: distributions
+df.hist(figsize=(10, 8))  #!
+sns.boxplot(data=df, x="Result", y="Age")
+sns.countplot(data=df, x="Result")  #!
+plt.show()
+~Spot skew, outliers and imbalance.
+~sns.histplot(df["Age"], kde=True)
+~Look before you model.
+@@7|Charts: relationships
+sns.heatmap(df.corr(numeric_only=True), annot=True, cmap="coolwarm")  #!
+plt.show()
+sns.pairplot(df, hue="Result")
+~See which columns move together.
+~sns.scatterplot(data=df, x="Age", y="Score")
+~Correlation is not causation.
+@@8|Create features and dates
+df["date"] = pd.to_datetime(df["date"])  #!
+df["month"] = df["date"].dt.month
+df["per_hour"] = df["score"] / (df["hours"] + 1)  #!
+df["log_income"] = np.log1p(df["income"])
+~Better clues often beat a fancier model.
+~pd.cut(df["Age"], bins=[0, 18, 30, 99], labels=["teen", "young", "adult"])
+~Only use information known at prediction time.
+@@8|Feature selection and PCA
+from sklearn.feature_selection import SelectKBest, f_classif
+X_best = SelectKBest(f_classif, k=5).fit_transform(X_train, y_train)  #!
+from sklearn.decomposition import PCA
+X_small = PCA(n_components=2).fit_transform(X_train)  #!
+~Fewer columns: faster and easier to plot.
+~from sklearn.feature_selection import RFE
+~Scale before PCA.
+@@2|Linear, Ridge and Lasso
+from sklearn.linear_model import LinearRegression, Ridge, Lasso
+model = LinearRegression().fit(X_train, y_train)  #!
+y_pred = model.predict(X_test)
+~Predicts numbers such as price or marks.
+~Ridge(alpha=1.0)
+Lasso(alpha=0.1)  # can remove weak features
+~Judge with RMSE and R2.
+@@2|Imbalanced data (SMOTE)
+from imblearn.over_sampling import SMOTE  # pip install imbalanced-learn
+X_res, y_res = SMOTE(random_state=42).fit_resample(X_train, y_train)  #!
+~Creates extra examples of the rare class.
+~LogisticRegression(class_weight="balanced")
+~Never resample the test set.
+@@2|Time series split
+from sklearn.model_selection import TimeSeriesSplit
+df["lag_1"] = df["sales"].shift(1)  #!
+df["avg_7"] = df["sales"].shift(1).rolling(7).mean()
+tscv = TimeSeriesSplit(n_splits=5)  #!
+~Learn from the past, test on the future.
+~from statsmodels.tsa.arima.model import ARIMA
+~Do not shuffle time data.
+@@3|Elbow, silhouette, dendrogram
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+from scipy.cluster.hierarchy import linkage, dendrogram
+for k in range(2, 9):
+    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X)
+    print(k, km.inertia_, silhouette_score(X, km.labels_))  #!
+dendrogram(linkage(X, method="ward"))  #!
+~Helps choose the number of clusters.
+~from sklearn.metrics import davies_bouldin_score
+~Higher silhouette is better.
+@@3|Explain your model
+from sklearn.inspection import permutation_importance
+r = permutation_importance(model, X_test, y_test, n_repeats=10, random_state=42)  #!
+print(pd.Series(r.importances_mean, index=X_test.columns).sort_values())
+~Shows what the model depends on.
+~import shap  # per-prediction explanations
+~Importance does not mean cause.
+@@9|Training curves and dropout
+model = keras.Sequential([
+    layers.Input(shape=(X_train.shape[1],)),
+    layers.Dense(32, activation="relu"),
+    layers.Dropout(0.2),  #!
+    layers.Dense(1, activation="sigmoid")])
+model.compile(optimizer="adam", loss="binary_crossentropy", metrics=["accuracy"])
+h = model.fit(X_train, y_train, validation_split=0.2, epochs=50)
+pd.DataFrame(h.history).plot()  #!
+~Reveals overfitting.
+~layers.BatchNormalization()
+~Validation loss rising while training loss falls is a warning.
+@@9|PyTorch training loop
+import torch
+from torch import nn
+X_t = torch.tensor(np.asarray(X_train), dtype=torch.float32)
+y_t = torch.tensor(np.asarray(y_train), dtype=torch.float32).reshape(-1, 1)
+net = nn.Sequential(nn.Linear(X_t.shape[1], 16), nn.ReLU(), nn.Linear(16, 1))
+opt = torch.optim.Adam(net.parameters(), lr=0.001)
+loss_fn = nn.BCEWithLogitsLoss()
+for epoch in range(100):
+    opt.zero_grad()  #!
+    loss = loss_fn(net(X_t), y_t)
+    loss.backward()  #!
+    opt.step()       #!
+~The research favourite, with full control.
+~from torch.utils.data import DataLoader  # mini-batches
+~Clear, compute, backward, step.
+@@10|Image basics (OpenCV)
+import cv2  # pip install opencv-python
+img = cv2.imread("cat.jpg")
+img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)  #!
+img = cv2.resize(img, (224, 224)) / 255.0   #!
+~Prepare pictures for a model.
+~from PIL import Image
+~imread returns None if the path is wrong.
+@@10|Transfer learning
+from tensorflow import keras
+from tensorflow.keras import layers
+train = keras.utils.image_dataset_from_directory("train", image_size=(224, 224))  #!
+base = keras.applications.MobileNetV2(include_top=False, pooling="avg", input_shape=(224, 224, 3))
+base.trainable = False  #!
+model = keras.Sequential([
+    layers.Rescaling(1/127.5, offset=-1),
+    base,
+    layers.Dense(len(train.class_names), activation="softmax")])
+model.compile(optimizer="adam", loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+model.fit(train, epochs=5)
+~Reuse a trained network when you have few images.
+~keras.applications.EfficientNetB0
+~Use one sub-folder per class.
+@@10|Object detection (YOLO)
+from ultralytics import YOLO  # pip install ultralytics
+model = YOLO("yolo11n.pt")
+results = model("street.jpg")  #!
+results[0].show()
+~Finds objects and where they are.
+~model.train(data="data.yaml", epochs=50)
+~Check the licence before selling a tool.
+@@11|Clean text
+import re
+def clean(text):
+    text = re.sub(r"http\S+", " ", text.lower())  #!
+    return re.sub(r"[^a-z0-9 ]", " ", text).strip()
+~Removes noise for classic text models.
+~import spacy  # tokens and lemmas
+~This pattern deletes Sinhala and Tamil letters. Change it for those.
+@@12|Call an LLM API
+from anthropic import Anthropic  # pip install anthropic
+client = Anthropic()  # reads ANTHROPIC_API_KEY
+msg = client.messages.create(
+    model="claude-sonnet-5-6",  #!
+    max_tokens=500,  #!
+    system="You are a kind tutor.",
+    messages=[{"role": "user", "content": "Explain overfitting"}])
+print(next(b.text for b in msg.content if b.type == "text"))
+~Add language ability without training a model.
+~from openai import OpenAI
+~API use costs money. Lab 05's openai.ChatCompletion no longer works in openai 1.0 and later.
+@@12|Embeddings search (RAG)
+from sentence_transformers import SentenceTransformer
+docs = ["Refunds take 7 days.", "We open at 9 am."]
+enc = SentenceTransformer("all-MiniLM-L6-v2")
+D_vec = enc.encode(docs, normalize_embeddings=True)  #!
+q_vec = enc.encode("When do you open?", normalize_embeddings=True)
+best = docs[int((D_vec @ q_vec).argmax())]  #!
+prompt = f"Answer using only this: {best}"
+~Find the right text, then give it to an LLM.
+~import chromadb  # stores many vectors
+~Split long documents into chunks.
+@@12|Chatbot screen
+import streamlit as st
+st.session_state.setdefault("chat", [])  #!
+for m in st.session_state.chat:
+    st.chat_message(m["role"]).write(m["content"])
+if text := st.chat_input("Ask me"):  #!
+    st.session_state.chat.append({"role": "user", "content": text})
+    st.chat_message("user").write(text)
+~A chat window that remembers the conversation.
+~import gradio as gr
+~Send the history to the LLM, then append its reply.
+@@4|FastAPI prediction service
+from fastapi import FastAPI  # pip install "fastapi[standard]"
+from pydantic import BaseModel
+import joblib, pandas as pd
+app = FastAPI()
+model = joblib.load("model.joblib")
+class Student(BaseModel):
+    Age: int
+    Hours: float
+@app.post("/predict")  #!
+def predict(s: Student):
+    row = pd.DataFrame([s.model_dump()])
+    return {"prediction": model.predict(row).tolist()[0]}  #!
+~Lets a React or mobile app use your model. Run: fastapi dev main.py
+~from flask import Flask
+~Pydantic rejects wrong types for you.
+@@13|Environment and secrets
+# Terminal: python -m venv .venv
+# Terminal: pip freeze > requirements.txt
+import os
+from dotenv import load_dotenv  # pip install python-dotenv
+load_dotenv()
+key = os.getenv("ANTHROPIC_API_KEY")  #!
+~Keeps projects repeatable and keys private.
+~st.secrets["ANTHROPIC_API_KEY"]
+~Put .env in .gitignore. Never push keys to GitHub.
+@@13|Git and Docker
+# Terminal commands
+# git init
+# git add .
+# git commit -m "first version"
+# Dockerfile lines
+# FROM python:3.12-slim
+# COPY . /app
+# WORKDIR /app
+# RUN pip install -r requirements.txt
+# CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0"]
+~Save your history and run the app anywhere.
+~docker build -t myapp .
+~Commit small and often.
+@@13|Track experiments and logs
+import logging, mlflow  # pip install mlflow
+logging.basicConfig(level=logging.INFO)
+with mlflow.start_run():  #!
+    mlflow.log_param("depth", 4)
+    mlflow.log_metric("f1", 0.87)  # example value
+logging.info("Run saved")
+~Remember which settings gave which score.
+~import wandb
+~Log the data version too.
+@@3|Decision boundary plot
+from sklearn.inspection import DecisionBoundaryDisplay
+from sklearn.neighbors import KNeighborsClassifier
+X2 = X_train.iloc[:, :2]  #!
+model2 = KNeighborsClassifier().fit(X2, y_train)
+DecisionBoundaryDisplay.from_estimator(model2, X2, alpha=0.3)  #!
+plt.scatter(X2.iloc[:, 0], X2.iloc[:, 1], c=y_train)
+plt.show()
+~Draws which area the model gives to each class.
+~# Use PCA(n_components=2) to squeeze many columns into two
+~Needs exactly two features and numeric class labels.
+@@5|Recommendation system
+from sklearn.metrics.pairwise import cosine_similarity
+table = ratings.pivot_table(index="user", columns="movie", values="rating").fillna(0)  #!
+sim = pd.DataFrame(cosine_similarity(table.T), index=table.columns, columns=table.columns)  #!
+print(sim["Up"].drop("Up").nlargest(5))
+~Suggests items rated in a similar way.
+~from surprise import SVD  # pip install scikit-surprise
+~New users have no history, so show popular items first.
+@@5|Reinforcement learning (Q-learning)
+import gymnasium as gym  # pip install gymnasium
+env = gym.make("FrozenLake-v1", is_slippery=False)
+Q = np.zeros((env.observation_space.n, env.action_space.n))  #!
+for episode in range(2000):
+    s, _ = env.reset()
+    done = False
+    while not done:
+        explore = np.random.rand() < 0.2 or not Q[s].any()
+        a = env.action_space.sample() if explore else int(Q[s].argmax())  #!
+        s2, r, end, cut, _ = env.step(a)
+        Q[s, a] += 0.1 * (r + 0.99 * Q[s2].max() - Q[s, a])  #!
+        s, done = s2, end or cut
+~An agent learns by trying and getting rewards.
+~from stable_baselines3 import PPO  # for harder problems
+~Use it for decisions in steps, such as games or robots.
+@@12|Fine-tune a language model
+from datasets import Dataset  # pip install datasets transformers accelerate
+from transformers import AutoTokenizer, AutoModelForSequenceClassification, Trainer, TrainingArguments
+name = "distilbert-base-uncased"
+tok = AutoTokenizer.from_pretrained(name)  #!
+model = AutoModelForSequenceClassification.from_pretrained(name, num_labels=2)  #!
+data = Dataset.from_dict({"text": train_texts, "label": train_labels})
+data = data.map(lambda b: tok(b["text"], truncation=True), batched=True)
+args = TrainingArguments(output_dir="out", num_train_epochs=3)
+Trainer(model=model, args=args, train_dataset=data, processing_class=tok).train()  #!
+~Teaches a ready model your own task.
+~from peft import LoraConfig  # cheaper for large models
+~Try prompting or RAG first. Use a GPU and keep test data aside.
+@@14|Libraries for data
+# pandas: everyday tables. polars / dask: very large data
+# numpy: number arrays. scipy: statistics and science maths
+# matplotlib, seaborn: fixed charts. plotly: interactive charts
+# requests: APIs. beautifulsoup4: read web pages. scrapy: crawl many
+# sqlalchemy: databases
+~Pick by the job.
+~# Start with pandas
+~Check a site's rules before scraping.
+@@14|Libraries for models
+# scikit-learn: classic ML on tables
+# xgboost, lightgbm, catboost: stronger boosting
+# statsmodels, prophet: statistics and forecasting
+# imbalanced-learn: rare classes. optuna: tuning
+# shap: explanations. surprise, implicit: recommendations
+# gymnasium, stable-baselines3: reinforcement learning
+~Try simple models first.
+~# Start with scikit-learn
+~Compare on the same test data.
+@@14|Libraries for deep learning, vision, language
+# keras / tensorflow: quick neural networks
+# pytorch: research and custom models. lightning: less loop code
+# opencv, pillow: image editing. ultralytics: object detection
+# spacy, nltk: text processing. transformers: ready language models
+# librosa, whisper: audio and speech
+~For images, sound and text.
+~# Start from a pretrained model
+~Most need a GPU for training.
+@@14|Libraries for LLM apps and deployment
+# anthropic, openai: call hosted models
+# langchain, llama-index: connect models to your documents
+# chromadb, faiss: search vectors
+# streamlit, gradio: quick screens. fastapi, flask: APIs
+# mlflow, wandb: track experiments. docker: package the app
+~For turning models into tools.
+~# Start with Streamlit
+~Add a library only when you need it.
+`;
+const G=String.raw`
+import pandas|pd: work with tables (load, clean, filter)
+import numpy|np: fast maths on arrays of numbers
+matplotlib.pyplot|plt: draw and control charts
+import seaborn|sns: prettier statistical charts in less code
+import streamlit|st: turn Python into a web app
+import joblib|save and load trained models
+import requests|talk to web APIs
+import sqlite3|small database stored in one file
+import cv2|OpenCV: read and edit images
+import re|find and replace text patterns
+import torch|PyTorch: deep learning with tensors
+from torch import nn|ready-made neural network layers
+import keras|high-level way to build neural networks
+import layers|building blocks of the network
+import os|read settings from the computer
+import logging|record what the program did
+train_test_split(|keep unseen data for an honest test
+reset_index|renumber rows 0,1,2 after removing some; drop=True throws away old numbers
+drop_duplicates|delete repeated rows
+duplicated|mark repeated rows
+read_csv|load a CSV file into a table
+read_sql|run a query and get a table
+.head()|peek at first 5 rows
+.info()|column types and missing counts
+.shape)|(rows, columns)
+isnull|count empty cells per column
+select_dtypes|pick only number columns
+fillna|fill empty cells
+dropna|remove rows with empty cells
+get_dummies|turn categories into 0/1 columns
+.map(|swap words for numbers
+quantile|find a cut-off point such as the lowest 25%
+between(|keep values inside the limits
+.drop(columns|X = clues only, so remove the answer
+y = df|y = the answer to predict
+stratify|same class mix in train and test
+StandardScaler()|make mean 0 and spread 1
+fit_transform|learn from training data, then change it
+.transform(|apply the same change, learn nothing new
+.fit(|the learning step
+predict_proba|chance of each class
+.predict(|answer for new data
+random_state|same random result every run
+max_iter|allow more steps so training can finish
+n_estimators|number of trees
+n_neighbors|how many neighbours vote
+max_depth|limit tree depth to reduce memorising
+kernel=|shape of the boundary
+accuracy_score|share of correct answers
+precision_score|how many positive calls were right
+recall_score|how many real positives were found
+f1_score|balance of precision and recall
+cross_val_score|train and test several times
+plt.show|display the chart
+st.cache_resource|load once, not on every click
+st.button|True when clicked
+st.number_input|box for typing a number
+st.slider|drag to choose a value
+st.selectbox|dropdown list
+st.success|green result message
+st.error|red error message
+st.stop|stop the app here safely
+session_state|remember values between reruns
+try:|attempt the risky code
+except |runs only if that error happens
+joblib.dump|save model to a file
+joblib.load|open the saved model
+raise_for_status|stop if the request failed
+to_datetime|turn text into real dates
+.shift(1)|use yesterday, never today or the future
+Dropout(|randomly switch off neurons to reduce overfitting
+Dense(|fully connected layer
+compile(optimizer|choose how to learn and how to measure mistakes
+validation_split|hold some data to watch overfitting
+zero_grad|clear old gradients
+backward()|work out how to fix each weight
+opt.step|update the weights
+trainable = False|freeze what is already learned
+load_dotenv|read secret keys from the .env file
+getenv|fetch a key without writing it in code
+max_tokens|longest reply allowed`.split("\n").map(l=>l.split("|"));
+const note=c=>c.split("\n").map(l=>{if(l.replace(/\s*#!/,"").includes("#"))return l;const n=G.filter(g=>l.includes(g[0])).slice(0,2).map(g=>g[1]);return n.length?l+"  # "+n.join("; "):l}).join("\n");
+const E=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const hl=c=>"<pre>"+note(c).split("\n").map(l=>{const h=/\s*#!/.test(l);l=l.replace(/\s*#!/,"");
+return `<div class="${h?"hot":""}">`+l.split(/(#.*$|"[^"]*"|\b(?:import|from|as|def|return|if|for|in|try|except|with|print|True|False|None)\b|\b\d+\.?\d*\b|\w+(?=\())/).map((p,i)=>i%2?`<span class="${p[0]=="#"?"m":p[0]=='"'?"t":/^\d/.test(p)?"n":/^(import|from|as|def|return|if|for|in|try|except|with|True|False|None)$/.test(p)?"k":"f"}">${E(p)}</span>`:E(p)).join("")+"</div>"}).join("")+"</pre>";
+const S=D.trim().slice(2).split("\n@@").map(x=>{const[a,why,alt,tip]=x.split("\n~"),[head,...code]=a.split("\n"),[f,t]=head.split("|");return{f:+f,t,c:code.join("\n"),why,alt,tip,x:x.toLowerCase()}});
+let cur=0;
+function show(){const v=q.value.toLowerCase().trim();
+const L=S.filter(s=>(v||!cur||s.f==cur)&&s.x.includes(v));
+main.innerHTML=L.map(s=>`<details class="s" style="--k:${F[s.f][1]}" ${v?"open":""}><summary>${s.t} <br><small>${F[s.f][0]}</small></summary>${hl(s.c)}<button data-i="${S.indexOf(s)}">Copy code</button><div class="b"><b>💭 Why:</b> ${E(s.why)}</div><details><summary>🔁 Alternative</summary>${hl(s.alt)}</details><div class="b" style="--k:#d99a00"><b>⭐ Remember:</b> ${E(s.tip)}</div></details>`).join("")||"<p>No snippet found. Try a shorter word.</p>";
+[...nav.children].forEach((b,i)=>b.classList.toggle("on",!v&&i==cur))}
+nav.innerHTML=F.map(f=>`<button style="--k:${f[1]}">${f[0]}</button>`).join("");
+nav.onclick=e=>{const i=[...nav.children].indexOf(e.target);if(i<0)return;cur=i;q.value="";show()};
+main.onclick=e=>{const b=e.target,i=b.dataset.i;if(!i)return;const pre=b.previousElementSibling,text=note(S[i].c).replace(/[ \t]*#!/g,"");
+const fail=()=>{getSelection().selectAllChildren(pre);b.textContent="Selected: press copy"};
+navigator.clipboard?navigator.clipboard.writeText(text).then(()=>b.textContent="Copied ✓",fail):fail()};
+q.oninput=show;show();
+</script></body></html>
